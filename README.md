@@ -47,7 +47,7 @@ providers:
 
 VultrProvider supports A, AAAA, CAA, CNAME, MX, NS, SRV, SSHFP, and TXT records. PTR is not supported — Vultr's API doesn't offer it. Root/apex NS records are not supported either: Vultr's API rejects creating an NS record at a name that already has other record types, which the zone apex normally does, so root NS management is left alone.
 
-TTLs are clamped to Vultr's supported range (60-172800 seconds) rather than rejected, with a warning logged (or an exception raised, if `strict_supports` is enabled) whenever that happens.
+TTLs are clamped to Vultr's supported range (60-172800 seconds) rather than rejected, with a warning logged (or an exception raised, if `strict_supports` is enabled) whenever that happens. With octoDNS versions after 1.23.0, this doesn't cause a warning or an error for records that are `ignored`, `excluded`, or not `included` for the provider, and those records are left as they are.
 
 #### Dynamic
 
