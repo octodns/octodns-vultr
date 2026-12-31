@@ -15,6 +15,12 @@ from octodns.record import Record
 # TODO: remove __VERSION__ with the next major version release
 __version__ = __VERSION__ = '0.0.1'
 
+# Record.managed_by and the record argument to supports_warn_or_except
+# both arrived after octoDNS 1.23.0. This flag and the helpers that use
+# it can be removed once octodns>1.23.0 is this provider's minimum
+# required version.
+_HAS_MANAGED_BY = hasattr(Record, 'managed_by')
+
 
 class VultrClientException(ProviderException):
     pass
@@ -109,6 +115,12 @@ class VultrProvider(BaseProvider):
 
         self._zone_records = {}
 
+    def _supports_warn_or_except(self, msg, fallback, record):
+        if _HAS_MANAGED_BY:
+            self.supports_warn_or_except(msg, fallback, record=record)
+        else:
+            self.supports_warn_or_except(msg, fallback)
+
     def _normalize_ttl(self, ttl):
         return max(self.MIN_TTL, min(self.MAX_TTL, ttl))
 
@@ -119,10 +131,11 @@ class VultrProvider(BaseProvider):
             if normalized != ttl:
                 msg = f'ttl {ttl} is not supported by Vultr, {record.fqdn}'
                 fallback = f'clamping to {normalized}'
-                self.supports_warn_or_except(msg, fallback)
+                self._supports_warn_or_except(msg, fallback, record)
                 record = record.copy()
                 record.ttl = normalized
-                desired.add_record(record, replace=True)
+                # lenient since the zone already accepted the record
+                desired.add_record(record, replace=True, lenient=True)
 
         return super()._process_desired_zone(desired)
 
